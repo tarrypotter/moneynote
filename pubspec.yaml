@@ -1,0 +1,39 @@
+name: pockee
+description: "MoneyNote - 스마트 가계부 앱"
+publish_to: 'none'
+version: 2.0.0+1
+
+environment:
+  sdk: ^3.11.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+
+  # 로컬 저장 (IndexedDB)
+  sembast: ^3.8.0
+  sembast_web: ^2.4.0
+  web: ^1.1.0
+
+  # Gemini AI
+  google_generative_ai: ^0.4.6
+
+  # Image handling
+  image_picker: ^1.1.2
+
+  # State management
+  provider: ^6.1.2
+
+  # Utilities
+  intl: ^0.20.2
+  shared_preferences: ^2.5.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
