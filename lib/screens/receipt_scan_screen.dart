@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../providers/expense_provider.dart';
 import '../models/expense_model.dart';
 import '../services/receipt_ocr_service.dart';
+import '../widgets/ui.dart';
 
 class ReceiptScanScreen extends StatefulWidget {
   const ReceiptScanScreen({super.key});
@@ -59,8 +60,11 @@ class _ReceiptScanScreenState extends State<ReceiptScanScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('스캔 등록', style: TextStyle(fontWeight: FontWeight.w700)),
-        centerTitle: true,
+        title: const Text(
+          '스캔 등록',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+        titleSpacing: 20,
         bottom: TabBar(
           controller: _tabController,
           tabs: const [
@@ -150,92 +154,114 @@ class _ReceiptTab extends StatelessWidget {
       builder: (context, expense, _) {
         return SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              // API Key 설정 확인 경고
-              if (!ReceiptOcrService.isConfigured) ...[
-                _buildConfigWarning(theme),
-                const SizedBox(height: 16),
-              ],
+          child: CenterBox(
+            max: 640,
+            child: Column(
+              children: [
+                // API Key 설정 확인 경고
+                if (!ReceiptOcrService.isConfigured) ...[
+                  _buildConfigWarning(theme),
+                  const SizedBox(height: 16),
+                ],
 
-              // 이미지 선택 영역
-              if (selectedImage == null && !expense.isScanning) ...[
-                const SizedBox(height: 32),
-                _buildImagePlaceholder(theme, '영수증 사진을 선택해주세요', '영수증을 촬영하거나 갤러리에서 선택하세요'),
-                const SizedBox(height: 20),
-                _buildPickButtons(context, expense),
-              ],
-
-              if (expense.isScanning) ...[
-                const SizedBox(height: 40),
-                _buildLoadingIndicator(theme, imageBytes, 'AI가 영수증을 읽고 있어요 🤖'),
-              ],
-
-              if (expense.error != null && !expense.isScanning) ...[
-                const SizedBox(height: 16),
-                _buildErrorCard(theme, expense.error!),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: onReset,
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('다시 시도'),
-                ),
-              ],
-
-              if (expense.scannedExpense != null && !expense.isScanning) ...[
-                _buildReceiptResultCard(expense.scannedExpense!, theme, formatter),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: memoController,
-                  maxLines: 3,
-                  decoration: InputDecoration(
-                    labelText: '메모 (선택사항)',
-                    hintText: '이 지출에 대한 메모를 남겨보세요',
-                    prefixIcon: const Icon(Icons.note_outlined),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                    filled: true,
-                    fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+                // 이미지 선택 영역
+                if (selectedImage == null && !expense.isScanning) ...[
+                  const SizedBox(height: 32),
+                  _buildImagePlaceholder(
+                    theme,
+                    '영수증 사진을 선택해주세요',
+                    '카메라로 찍거나 갤러리에서 고르세요',
                   ),
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: onReset,
-                        icon: const Icon(Icons.refresh_rounded),
-                        label: const Text('다시 찍기'),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  const SizedBox(height: 20),
+                  _buildPickButtons(context, expense),
+                ],
+
+                if (expense.isScanning) ...[
+                  const SizedBox(height: 40),
+                  _buildLoadingIndicator(theme, imageBytes, '영수증을 읽고 있어요'),
+                ],
+
+                if (expense.error != null && !expense.isScanning) ...[
+                  const SizedBox(height: 16),
+                  _buildErrorCard(theme, expense.error!),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: onReset,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('다시 시도'),
+                  ),
+                ],
+
+                if (expense.scannedExpense != null && !expense.isScanning) ...[
+                  _buildReceiptResultCard(
+                    expense.scannedExpense!,
+                    theme,
+                    formatter,
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: memoController,
+                    maxLines: 3,
+                    decoration: InputDecoration(
+                      labelText: '메모 (선택사항)',
+                      hintText: '이 지출에 대한 메모를 남겨보세요',
+                      prefixIcon: const Icon(Icons.note_outlined),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      filled: true,
+                      fillColor: theme.colorScheme.surfaceContainerHighest
+                          .withValues(alpha: 0.3),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: onReset,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('다시 찍기'),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      flex: 2,
-                      child: FilledButton.icon(
-                        onPressed: expense.isLoading
-                            ? null
-                            : () => _saveReceipt(context, expense),
-                        icon: expense.isLoading
-                            ? const SizedBox(
-                                width: 18, height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                              )
-                            : const Icon(Icons.save_rounded),
-                        label: Text(expense.isLoading ? '저장 중...' : '저장하기'),
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 2,
+                        child: FilledButton.icon(
+                          onPressed: expense.isLoading
+                              ? null
+                              : () => _saveReceipt(context, expense),
+                          icon: expense.isLoading
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(Icons.save_rounded),
+                          label: Text(expense.isLoading ? '저장 중...' : '저장하기'),
+                          style: FilledButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 40),
               ],
-              const SizedBox(height: 40),
-            ],
+            ),
           ),
         );
       },
@@ -293,41 +319,56 @@ class _ReceiptTab extends StatelessWidget {
     );
     await expense.addExpense(toSave);
     if (context.mounted && expense.error == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('💰 지출이 저장되었습니다!'),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      );
+      showToast(context, '지출을 저장했어요');
       onReset();
     }
   }
 
-  Widget _buildReceiptResultCard(ExpenseModel expense, ThemeData theme, NumberFormat formatter) {
+  Widget _buildReceiptResultCard(
+    ExpenseModel expense,
+    ThemeData theme,
+    NumberFormat formatter,
+  ) {
     return Column(
       children: [
         if (imageBytes != null)
           ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: Image.memory(imageBytes!, height: 160, width: double.infinity, fit: BoxFit.cover),
+            child: Image.memory(
+              imageBytes!,
+              height: 160,
+              width: double.infinity,
+              fit: BoxFit.cover,
+            ),
           ),
         const SizedBox(height: 16),
         _ResultCard(
           children: [
             _InfoRow(label: '가게명', value: expense.storeName),
-            _InfoRow(label: '날짜', value: DateFormat('yyyy.MM.dd').format(expense.date)),
+            _InfoRow(
+              label: '날짜',
+              value: DateFormat('yyyy.MM.dd').format(expense.date),
+            ),
             _InfoRow(
               label: '총 금액',
               value: '${formatter.format(expense.totalAmount)}원',
               isHighlighted: true,
             ),
-            _InfoRow(label: '카테고리', value: '${expense.category.emoji} ${expense.category.label}'),
+            _InfoRow(
+              label: '카테고리',
+              value: '${expense.category.emoji} ${expense.category.label}',
+            ),
             _InfoRow(label: '결제수단', value: expense.paymentMethod),
             if (expense.items.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text('품목 (${expense.items.length}개)',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: theme.colorScheme.onSurfaceVariant)),
+              Text(
+                '품목 (${expense.items.length}개)',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
               const SizedBox(height: 6),
               ...expense.items.map(
                 (item) => Padding(
@@ -336,10 +377,16 @@ class _ReceiptTab extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(
-                        child: Text('  ${item.name} ×${item.quantity}',
-                            style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis),
+                        child: Text(
+                          '  ${item.name} ×${item.quantity}',
+                          style: const TextStyle(fontSize: 13),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
-                      Text('${formatter.format(item.price)}원', style: const TextStyle(fontSize: 13)),
+                      Text(
+                        '${formatter.format(item.price)}원',
+                        style: const TextStyle(fontSize: 13),
+                      ),
                     ],
                   ),
                 ),
@@ -388,192 +435,261 @@ class _FinanceScanTab extends StatelessWidget {
 
         return SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // API Key 설정 확인 경고
-              if (!ReceiptOcrService.isConfigured) ...[
-                _buildConfigWarning(theme),
-                const SizedBox(height: 16),
-              ],
+          child: CenterBox(
+            max: 640,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // API Key 설정 확인 경고
+                if (!ReceiptOcrService.isConfigured) ...[
+                  _buildConfigWarning(theme),
+                  const SizedBox(height: 16),
+                ],
 
-              // 안내 배너
-              if (financeImage == null && !expense.isScanning) ...[
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(14),
+                // 안내 배너
+                if (financeImage == null && !expense.isScanning) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primaryContainer.withValues(
+                        alpha: 0.5,
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.lightbulb_rounded,
+                          color: theme.colorScheme.primary,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            '토스, 카카오페이, 은행 앱의 거래 내역 화면을 캡처해서 올려 주세요. 여러 건을 한 번에 등록할 수 있어요.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: theme.colorScheme.onPrimaryContainer,
+                              height: 1.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  child: Row(
+                  const SizedBox(height: 20),
+                  _buildImagePlaceholder(
+                    theme,
+                    '금융 앱 캡처를 선택해주세요',
+                    '거래 내역을 찾아서 나눠 드려요',
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
                     children: [
-                      Icon(Icons.lightbulb_rounded,
-                          color: theme.colorScheme.primary, size: 20),
-                      const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
-                          '토스, 카카오페이, 은행 앱의 거래 내역 화면을 캡처해서 올려주세요!\n여러 건을 한번에 등록할 수 있어요.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: theme.colorScheme.onPrimaryContainer,
-                            height: 1.5,
+                        child: _ActionButton(
+                          icon: Icons.camera_alt_rounded,
+                          label: '카메라',
+                          onTap: () => _pickFinanceImage(
+                            context,
+                            ImageSource.camera,
+                            expense,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _ActionButton(
+                          icon: Icons.photo_library_rounded,
+                          label: '갤러리',
+                          onTap: () => _pickFinanceImage(
+                            context,
+                            ImageSource.gallery,
+                            expense,
                           ),
                         ),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 20),
-                _buildImagePlaceholder(theme, '금융 앱 캡처를 선택해주세요', 'AI가 거래 내역을 자동으로 분류해요'),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _ActionButton(
-                        icon: Icons.camera_alt_rounded,
-                        label: '카메라',
-                        onTap: () => _pickFinanceImage(context, ImageSource.camera, expense),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _ActionButton(
-                        icon: Icons.photo_library_rounded,
-                        label: '갤러리',
-                        onTap: () => _pickFinanceImage(context, ImageSource.gallery, expense),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-
-              // 스캔 중
-              if (expense.isScanning) ...[
-                const SizedBox(height: 40),
-                _buildLoadingIndicator(theme, financeImageBytes, 'AI가 거래 내역을 분석 중이에요 🔍'),
-              ],
-
-              // 에러
-              if (expense.error != null && !expense.isScanning) ...[
-                const SizedBox(height: 16),
-                _buildErrorCard(theme, expense.error!),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: onReset,
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('다시 시도'),
-                ),
-              ],
-
-              // 분석 결과 - 다중 항목 목록
-              if (results.isNotEmpty && !expense.isScanning) ...[
-                if (financeImageBytes != null) ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: Image.memory(financeImageBytes!, height: 120,
-                        width: double.infinity, fit: BoxFit.cover),
-                  ),
-                  const SizedBox(height: 16),
                 ],
-                Row(
-                  children: [
-                    Icon(Icons.check_circle_rounded, color: theme.colorScheme.primary, size: 18),
-                    const SizedBox(width: 6),
-                    Text('${results.length}건 발견!',
-                        style: TextStyle(fontWeight: FontWeight.w700, color: theme.colorScheme.primary)),
-                    const Spacer(),
-                    TextButton(
-                      onPressed: () {
-                        final allSelected = currentSelected.every((s) => s);
-                        onSelectedItemsChanged(List.filled(results.length, !allSelected));
-                      },
-                      child: Text(
-                        currentSelected.every((s) => s) ? '전체 해제' : '전체 선택',
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                ...List.generate(results.length, (index) {
-                  final item = results[index];
-                  final isSelected = index < currentSelected.length ? currentSelected[index] : true;
-                  final isIncome = item.type == 'income';
 
-                  return _FinanceItemCard(
-                    item: item,
-                    isSelected: isSelected,
-                    formatter: formatter,
-                    onToggle: (val) {
-                      final updated = List<bool>.from(currentSelected);
-                      if (index < updated.length) updated[index] = val ?? true;
-                      onSelectedItemsChanged(updated);
-                    },
-                    isIncome: isIncome,
-                  );
-                }),
-                const SizedBox(height: 20),
-                // 저장 버튼
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: expense.isLoading
-                        ? null
-                        : () => _saveSelectedItems(context, expense, results, currentSelected),
-                    icon: expense.isLoading
-                        ? const SizedBox(
-                            width: 18, height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                          )
-                        : const Icon(Icons.save_rounded),
-                    label: Text(expense.isLoading
-                        ? '저장 중...'
-                        : '선택 항목 저장 (${currentSelected.where((s) => s).length}건)'),
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
+                // 스캔 중
+                if (expense.isScanning) ...[
+                  const SizedBox(height: 40),
+                  _buildLoadingIndicator(
+                    theme,
+                    financeImageBytes,
+                    '거래 내역을 읽고 있어요',
                   ),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton.icon(
+                ],
+
+                // 에러
+                if (expense.error != null && !expense.isScanning) ...[
+                  const SizedBox(height: 16),
+                  _buildErrorCard(theme, expense.error!),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
                     onPressed: onReset,
                     icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('다시 선택'),
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
+                    label: const Text('다시 시도'),
                   ),
-                ),
-              ],
+                ],
 
-              // 결과 없음
-              if (results.isEmpty && !expense.isScanning && expense.error == null && financeImage != null) ...[
-                const SizedBox(height: 32),
-                Center(
-                  child: Column(
+                // 분석 결과 - 다중 항목 목록
+                if (results.isNotEmpty && !expense.isScanning) ...[
+                  if (financeImageBytes != null) ...[
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.memory(
+                        financeImageBytes!,
+                        height: 120,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  Row(
                     children: [
-                      Icon(Icons.search_off_rounded, size: 48, color: theme.colorScheme.outline),
-                      const SizedBox(height: 12),
-                      Text('거래 내역을 찾을 수 없어요',
-                          style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
-                      const SizedBox(height: 16),
-                      FilledButton.icon(
-                        onPressed: onReset,
-                        icon: const Icon(Icons.refresh_rounded),
-                        label: const Text('다시 시도'),
+                      Icon(
+                        Icons.check_circle_rounded,
+                        color: theme.colorScheme.primary,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '${results.length}건을 찾았어요',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                      const Spacer(),
+                      TextButton(
+                        onPressed: () {
+                          final allSelected = currentSelected.every((s) => s);
+                          onSelectedItemsChanged(
+                            List.filled(results.length, !allSelected),
+                          );
+                        },
+                        child: Text(
+                          currentSelected.every((s) => s) ? '전체 해제' : '전체 선택',
+                          style: const TextStyle(fontSize: 13),
+                        ),
                       ),
                     ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 8),
+                  ...List.generate(results.length, (index) {
+                    final item = results[index];
+                    final isSelected = index < currentSelected.length
+                        ? currentSelected[index]
+                        : true;
+                    final isIncome = item.type == 'income';
 
-              const SizedBox(height: 40),
-            ],
+                    return _FinanceItemCard(
+                      item: item,
+                      isSelected: isSelected,
+                      formatter: formatter,
+                      onToggle: (val) {
+                        final updated = List<bool>.from(currentSelected);
+                        if (index < updated.length) {
+                          updated[index] = val ?? true;
+                        }
+                        onSelectedItemsChanged(updated);
+                      },
+                      isIncome: isIncome,
+                    );
+                  }),
+                  const SizedBox(height: 20),
+                  // 저장 버튼
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: expense.isLoading
+                          ? null
+                          : () => _saveSelectedItems(
+                              context,
+                              expense,
+                              results,
+                              currentSelected,
+                            ),
+                      icon: expense.isLoading
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.save_rounded),
+                      label: Text(
+                        expense.isLoading
+                            ? '저장 중...'
+                            : '선택 항목 저장 (${currentSelected.where((s) => s).length}건)',
+                      ),
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: onReset,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('다시 선택'),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+
+                // 결과 없음
+                if (results.isEmpty &&
+                    !expense.isScanning &&
+                    expense.error == null &&
+                    financeImage != null) ...[
+                  const SizedBox(height: 32),
+                  Center(
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.search_off_rounded,
+                          size: 48,
+                          color: theme.colorScheme.outline,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          '거래 내역을 찾을 수 없어요',
+                          style: TextStyle(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        FilledButton.icon(
+                          onPressed: onReset,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('다시 시도'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+
+                const SizedBox(height: 40),
+              ],
+            ),
           ),
         );
       },
@@ -613,13 +729,7 @@ class _FinanceScanTab extends StatelessWidget {
 
     final savedCount = await expense.addMultipleExpenses(toSave);
     if (context.mounted && expense.error == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('💰 $savedCount건이 저장되었습니다!'),
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      );
+      showToast(context, '$savedCount건을 저장했어요');
       onReset();
     }
   }
@@ -645,7 +755,7 @@ class _FinanceItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = isIncome ? Colors.blue : theme.colorScheme.error;
+    final color = isIncome ? incomeColor(context) : theme.colorScheme.error;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -654,11 +764,15 @@ class _FinanceItemCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: isSelected
               ? theme.colorScheme.surface
-              : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+              : theme.colorScheme.surfaceContainerHighest.withValues(
+                  alpha: 0.3,
+                ),
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: isSelected
-                ? (isIncome ? Colors.blue.withValues(alpha: 0.5) : theme.colorScheme.primary.withValues(alpha: 0.3))
+                ? (isIncome
+                      ? incomeColor(context).withValues(alpha: 0.5)
+                      : theme.colorScheme.primary.withValues(alpha: 0.3))
                 : theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
           ),
         ),
@@ -666,7 +780,10 @@ class _FinanceItemCard extends StatelessWidget {
           value: isSelected,
           onChanged: onToggle,
           controlAffinity: ListTileControlAffinity.leading,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 4,
+          ),
           title: Row(
             children: [
               Container(
@@ -677,14 +794,21 @@ class _FinanceItemCard extends StatelessWidget {
                 ),
                 child: Text(
                   isIncome ? '수입' : '지출',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: color,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   item.storeName,
-                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -696,12 +820,18 @@ class _FinanceItemCard extends StatelessWidget {
               children: [
                 Text(
                   '${item.category.emoji} ${item.category.label}',
-                  style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(width: 8),
                 Text(
                   DateFormat('MM.dd').format(item.date),
-                  style: TextStyle(fontSize: 11, color: theme.colorScheme.onSurfaceVariant),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -723,29 +853,38 @@ class _FinanceItemCard extends StatelessWidget {
 // ═══════════════════════ 공용 위젯 ═══════════════════════
 
 Widget _buildConfigWarning(ThemeData theme) {
+  final scheme = theme.colorScheme;
   return Container(
-    padding: const EdgeInsets.all(14),
+    padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Colors.orange.withValues(alpha: 0.1),
+      color: scheme.tertiaryContainer.withValues(alpha: 0.5),
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
     ),
     child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 24),
+        Icon(Icons.key_rounded, color: scheme.onSurfaceVariant, size: 22),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                '스캔하려면 Gemini API 키가 필요해요.',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: Colors.orange),
-              ),
-              const SizedBox(height: 2),
               Text(
-                '설정 탭의 "AI 스캔 키"에 본인 키를 넣으면 바로 쓸 수 있어요. 직접 입력은 키 없이도 됩니다.',
-                style: TextStyle(fontSize: 11, color: Colors.orange.withValues(alpha: 0.8)),
+                '스캔하려면 Gemini API 키가 필요해요',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                  color: scheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '설정의 \'AI 스캔 키\'에 넣으면 바로 쓸 수 있어요. 직접 입력은 키 없이도 돼요.',
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.5,
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
@@ -767,38 +906,73 @@ Widget _buildImagePlaceholder(ThemeData theme, String title, String subtitle) {
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(Icons.add_photo_alternate_rounded, size: 56,
-            color: theme.colorScheme.primary.withValues(alpha: 0.5)),
+        Icon(
+          Icons.add_photo_alternate_rounded,
+          size: 56,
+          color: theme.colorScheme.primary.withValues(alpha: 0.5),
+        ),
         const SizedBox(height: 14),
-        Text(title,
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600,
-                color: theme.colorScheme.onSurfaceVariant)),
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
         const SizedBox(height: 6),
-        Text(subtitle,
-            style: TextStyle(fontSize: 12, color: theme.colorScheme.outline)),
+        Text(
+          subtitle,
+          style: TextStyle(fontSize: 13, color: theme.colorScheme.outline),
+        ),
       ],
     ),
   );
 }
 
-Widget _buildLoadingIndicator(ThemeData theme, Uint8List? imageBytes, String message) {
+Widget _buildLoadingIndicator(
+  ThemeData theme,
+  Uint8List? imageBytes,
+  String message,
+) {
   return Column(
     children: [
       if (imageBytes != null)
         ClipRRect(
           borderRadius: BorderRadius.circular(16),
-          child: Image.memory(imageBytes, height: 180, width: double.infinity, fit: BoxFit.cover),
+          child: Image.memory(
+            imageBytes,
+            height: 180,
+            width: double.infinity,
+            fit: BoxFit.cover,
+          ),
         ),
       const SizedBox(height: 28),
       SizedBox(
-        width: 56, height: 56,
-        child: CircularProgressIndicator(strokeWidth: 3, color: theme.colorScheme.primary),
+        width: 56,
+        height: 56,
+        child: CircularProgressIndicator(
+          strokeWidth: 3,
+          color: theme.colorScheme.primary,
+        ),
       ),
       const SizedBox(height: 16),
-      Text('분석 중...', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600,
-          color: theme.colorScheme.primary)),
+      Text(
+        '잠시만요',
+        style: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          color: theme.colorScheme.primary,
+        ),
+      ),
       const SizedBox(height: 6),
-      Text(message, style: TextStyle(fontSize: 12, color: theme.colorScheme.onSurfaceVariant)),
+      Text(
+        message,
+        style: TextStyle(
+          fontSize: 13,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
     ],
   );
 }
@@ -815,9 +989,11 @@ Widget _buildErrorCard(ThemeData theme, String error) {
       children: [
         Icon(Icons.error_outline, color: theme.colorScheme.error, size: 28),
         const SizedBox(height: 8),
-        Text(error,
-            style: TextStyle(color: theme.colorScheme.onErrorContainer),
-            textAlign: TextAlign.center),
+        Text(
+          error,
+          style: TextStyle(color: theme.colorScheme.onErrorContainer),
+          textAlign: TextAlign.center,
+        ),
       ],
     ),
   );
@@ -838,24 +1014,37 @@ class _ResultCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.3)),
+        border: Border.all(
+          color: theme.colorScheme.primary.withValues(alpha: 0.3),
+        ),
         boxShadow: [
           BoxShadow(
             color: theme.colorScheme.primary.withValues(alpha: 0.05),
-            blurRadius: 10, offset: const Offset(0, 4),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: [
-            Icon(Icons.check_circle_rounded, color: Theme.of(context).colorScheme.primary, size: 18),
-            const SizedBox(width: 6),
-            Text('분석 완료!',
-                style: TextStyle(fontWeight: FontWeight.w700,
-                    color: Theme.of(context).colorScheme.primary)),
-          ]),
+          Row(
+            children: [
+              Icon(
+                Icons.check_circle_rounded,
+                color: Theme.of(context).colorScheme.primary,
+                size: 18,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '다 읽었어요',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ),
+            ],
+          ),
           const Divider(height: 20),
           ...children,
         ],
@@ -869,7 +1058,11 @@ class _ActionButton extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
 
-  const _ActionButton({required this.icon, required this.label, required this.onTap});
+  const _ActionButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -886,9 +1079,13 @@ class _ActionButton extends StatelessWidget {
             children: [
               Icon(icon, size: 30, color: theme.colorScheme.primary),
               const SizedBox(height: 8),
-              Text(label,
-                  style: TextStyle(fontWeight: FontWeight.w600,
-                      color: theme.colorScheme.onPrimaryContainer)),
+              Text(
+                label,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
+              ),
             ],
           ),
         ),
@@ -902,7 +1099,11 @@ class _InfoRow extends StatelessWidget {
   final String value;
   final bool isHighlighted;
 
-  const _InfoRow({required this.label, required this.value, this.isHighlighted = false});
+  const _InfoRow({
+    required this.label,
+    required this.value,
+    this.isHighlighted = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -912,14 +1113,27 @@ class _InfoRow extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label,
-              style: TextStyle(fontSize: 13, color: theme.colorScheme.onSurfaceVariant)),
-          Text(value,
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Flexible(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
               style: TextStyle(
                 fontSize: isHighlighted ? 16 : 14,
                 fontWeight: isHighlighted ? FontWeight.w800 : FontWeight.w500,
-                color: isHighlighted ? theme.colorScheme.primary : theme.colorScheme.onSurface,
-              )),
+                color: isHighlighted
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.onSurface,
+              ),
+            ),
+          ),
         ],
       ),
     );

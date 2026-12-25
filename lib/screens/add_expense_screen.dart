@@ -6,6 +6,7 @@ import '../services/local_store.dart';
 import '../models/expense_model.dart';
 import '../models/category_model.dart';
 import '../widgets/category_chip.dart';
+import '../widgets/ui.dart';
 
 class AddExpenseScreen extends StatefulWidget {
   final bool initialIsIncome;
@@ -45,8 +46,9 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       _paymentMethod = exp.paymentMethod;
     } else {
       _isIncome = widget.initialIsIncome;
-      _selectedCategory =
-          _isIncome ? ExpenseCategory.salary : ExpenseCategory.food;
+      _selectedCategory = _isIncome
+          ? ExpenseCategory.salary
+          : ExpenseCategory.food;
     }
   }
 
@@ -65,85 +67,47 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          widget.editingExpense != null 
-              ? (_isIncome ? '수입 수정' : '지출 수정') 
+          widget.editingExpense != null
+              ? (_isIncome ? '수입 수정' : '지출 수정')
               : (_isIncome ? '수입 추가' : '지출 추가'),
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
       body: Form(
         key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            // 수입/지출 선택
-            SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, label: Text('지출')),
-                ButtonSegment(value: true, label: Text('수입')),
-              ],
-              selected: {_isIncome},
-              onSelectionChanged: (v) {
-                setState(() {
-                  _isIncome = v.first;
-                  _selectedCategory = _isIncome ? ExpenseCategory.salary : ExpenseCategory.food;
-                });
-              },
+        child: LayoutBuilder(
+          builder: (context, box) => ListView(
+            padding: EdgeInsets.symmetric(
+              horizontal: sideSpace(box.maxWidth, max: 640) + 20,
+              vertical: 20,
             ),
-            const SizedBox(height: 16),
-
-            // 가게명
-            TextFormField(
-              controller: _storeNameCtrl,
-              decoration: InputDecoration(
-                labelText: '가게명 *',
-                prefixIcon: const Icon(Icons.store_outlined),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                filled: true,
-                fillColor: theme.colorScheme.surfaceContainerHighest.withValues(
-                  alpha: 0.3,
-                ),
+            children: [
+              // 수입/지출 선택
+              SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: false, label: Text('지출')),
+                  ButtonSegment(value: true, label: Text('수입')),
+                ],
+                selected: {_isIncome},
+                onSelectionChanged: (v) {
+                  setState(() {
+                    _isIncome = v.first;
+                    _selectedCategory = _isIncome
+                        ? ExpenseCategory.salary
+                        : ExpenseCategory.food;
+                  });
+                },
               ),
-              validator: (v) => v == null || v.isEmpty ? '가게명을 입력해주세요' : null,
-            ),
-            const SizedBox(height: 16),
+              const SizedBox(height: 16),
 
-            // 금액
-            TextFormField(
-              controller: _amountCtrl,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: '총 금액 *',
-                prefixIcon: const Icon(Icons.attach_money),
-                suffixText: '원',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                filled: true,
-                fillColor: theme.colorScheme.surfaceContainerHighest.withValues(
-                  alpha: 0.3,
-                ),
-              ),
-              validator: (v) {
-                if (v == null || v.isEmpty) return '금액을 입력해주세요';
-                if (int.tryParse(v.replaceAll(',', '')) == null) {
-                  return '숫자만 입력해주세요';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-
-            // 날짜
-            InkWell(
-              onTap: _pickDate,
-              borderRadius: BorderRadius.circular(14),
-              child: InputDecorator(
+              // 가게명
+              TextFormField(
+                controller: _storeNameCtrl,
                 decoration: InputDecoration(
-                  labelText: '날짜',
-                  prefixIcon: const Icon(Icons.calendar_today_outlined),
+                  labelText: _isIncome ? '들어온 곳' : '가게명',
+                  prefixIcon: Icon(
+                    _isIncome ? Icons.label_outline : Icons.store_outlined,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -151,110 +115,161 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                   fillColor: theme.colorScheme.surfaceContainerHighest
                       .withValues(alpha: 0.3),
                 ),
-                child: Text(DateFormat('yyyy년 MM월 dd일').format(_selectedDate)),
+                validator: (v) => v == null || v.isEmpty
+                    ? (_isIncome ? '들어온 곳을 적어 주세요' : '가게명을 적어 주세요')
+                    : null,
               ),
-            ),
-            const SizedBox(height: 20),
+              const SizedBox(height: 16),
 
-            // 카테고리
-            Text(
-              '카테고리',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: ExpenseCategory.values
-                  .where((cat) => cat.isIncome == _isIncome)
-                  .map(
-                    (cat) => CategoryChip(
-                      category: cat,
-                      isSelected: _selectedCategory == cat,
-                      onTap: () => setState(() => _selectedCategory = cat),
-                    ),
-                  )
-                  .toList(),
-            ),
-            const SizedBox(height: 20),
-
-            // 결제수단
-            Text(
-              '결제수단',
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 8),
-            SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: '카드', label: Text('💳 카드')),
-                ButtonSegment(value: '현금', label: Text('💵 현금')),
-                ButtonSegment(value: '간편결제', label: Text('📱 간편결제')),
-              ],
-              selected: {_paymentMethod},
-              onSelectionChanged: (v) =>
-                  setState(() => _paymentMethod = v.first),
-            ),
-            const SizedBox(height: 16),
-
-            // 메모
-            TextFormField(
-              controller: _memoCtrl,
-              maxLines: 3,
-              decoration: InputDecoration(
-                labelText: '메모 (선택)',
-                prefixIcon: const Icon(Icons.note_outlined),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                filled: true,
-                fillColor: theme.colorScheme.surfaceContainerHighest.withValues(
-                  alpha: 0.3,
-                ),
-              ),
-            ),
-            const SizedBox(height: 32),
-
-            // 저장
-            Consumer<ExpenseProvider>(
-              builder: (context, expense, _) {
-                return SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: FilledButton.icon(
-                    onPressed: expense.isLoading ? null : _save,
-                    icon: expense.isLoading
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                        : const Icon(Icons.save_rounded),
-                    label: Text(
-                      expense.isLoading 
-                          ? '처리 중...' 
-                          : (widget.editingExpense != null ? '수정하기' : '저장하기'),
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    style: FilledButton.styleFrom(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
+              // 금액
+              TextFormField(
+                controller: _amountCtrl,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: '금액',
+                  prefixIcon: const Icon(Icons.payments_outlined),
+                  suffixText: '원',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
                   ),
-                );
-              },
-            ),
-          ],
+                  filled: true,
+                  fillColor: theme.colorScheme.surfaceContainerHighest
+                      .withValues(alpha: 0.3),
+                ),
+                validator: (v) {
+                  if (v == null || v.isEmpty) return '금액을 적어 주세요';
+                  if (int.tryParse(v.replaceAll(',', '')) == null) {
+                    return '숫자만 적어 주세요';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // 날짜
+              InkWell(
+                onTap: _pickDate,
+                borderRadius: BorderRadius.circular(14),
+                child: InputDecorator(
+                  decoration: InputDecoration(
+                    labelText: '날짜',
+                    prefixIcon: const Icon(Icons.calendar_today_outlined),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    filled: true,
+                    fillColor: theme.colorScheme.surfaceContainerHighest
+                        .withValues(alpha: 0.3),
+                  ),
+                  child: Text(
+                    DateFormat(
+                      'yyyy년 M월 d일 (E)',
+                      'ko_KR',
+                    ).format(_selectedDate),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // 카테고리
+              Text(
+                '카테고리',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: ExpenseCategory.values
+                    .where((cat) => cat.isIncome == _isIncome)
+                    .map(
+                      (cat) => CategoryChip(
+                        category: cat,
+                        isSelected: _selectedCategory == cat,
+                        onTap: () => setState(() => _selectedCategory = cat),
+                      ),
+                    )
+                    .toList(),
+              ),
+              const SizedBox(height: 20),
+
+              // 결제수단
+              Text(
+                _isIncome ? '받은 방법' : '결제수단',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 8),
+              SegmentedButton<String>(
+                segments: const [
+                  ButtonSegment(value: '카드', label: Text('카드')),
+                  ButtonSegment(value: '현금', label: Text('현금')),
+                  ButtonSegment(value: '간편결제', label: Text('간편결제')),
+                ],
+                selected: {_paymentMethod},
+                onSelectionChanged: (v) =>
+                    setState(() => _paymentMethod = v.first),
+              ),
+              const SizedBox(height: 16),
+
+              // 메모
+              TextFormField(
+                controller: _memoCtrl,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  labelText: '메모',
+                  prefixIcon: const Icon(Icons.note_outlined),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  filled: true,
+                  fillColor: theme.colorScheme.surfaceContainerHighest
+                      .withValues(alpha: 0.3),
+                ),
+              ),
+              const SizedBox(height: 32),
+
+              // 저장
+              Consumer<ExpenseProvider>(
+                builder: (context, expense, _) {
+                  return SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: FilledButton.icon(
+                      onPressed: expense.isLoading ? null : _save,
+                      icon: expense.isLoading
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.save_rounded),
+                      label: Text(
+                        expense.isLoading
+                            ? '처리 중...'
+                            : (widget.editingExpense != null ? '수정하기' : '저장하기'),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      style: FilledButton.styleFrom(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -265,7 +280,9 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       context: context,
       initialDate: _selectedDate,
       firstDate: DateTime(2020),
-      lastDate: DateTime.now(),
+      lastDate: _selectedDate.isAfter(DateTime.now())
+          ? _selectedDate
+          : DateTime.now(),
     );
     if (picked != null) setState(() => _selectedDate = picked);
   }
@@ -284,9 +301,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
       final amount = int.tryParse(amountStr);
 
       if (amount == null) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('⚠️ 올바른 금액 형식이 아닙니다.')));
+        showToast(context, '금액을 다시 확인해 주세요', error: true);
         return;
       }
 
@@ -313,33 +328,18 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
 
       if (mounted) {
         if (expense.error == null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(widget.editingExpense != null ? '✅ 내역이 수정되었습니다!' : '💰 내역이 저장되었습니다!'),
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
+          showToast(
+            context,
+            widget.editingExpense != null ? '내역을 고쳤어요' : '내역을 저장했어요',
           );
           Navigator.pop(context);
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('❌ 저장 실패: ${expense.error}'),
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-          );
+          showToast(context, expense.error!, error: true);
         }
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('❌ 예상치 못한 오류 발생: $e'),
-            backgroundColor: Theme.of(context).colorScheme.error,
-          ),
-        );
+        showToast(context, '저장하지 못했어요: $e', error: true);
       }
     }
   }

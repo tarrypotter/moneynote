@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import '../models/category_model.dart';
 
 class CategoryChip extends StatelessWidget {
-  final ExpenseCategory category;
+  /// 비우면 '전체' 단추가 된다.
+  final ExpenseCategory? category;
   final bool isSelected;
   final VoidCallback? onTap;
 
@@ -15,37 +16,48 @@ class CategoryChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? category.color.withValues(alpha: 0.2)
-              : Theme.of(context).colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected ? category.color : Colors.transparent,
-            width: 1.5,
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(category.emoji, style: const TextStyle(fontSize: 16)),
-            const SizedBox(width: 4),
-            Text(
-              category.label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                color: isSelected
-                    ? category.color
-                    : Theme.of(context).colorScheme.onSurface,
+    final scheme = Theme.of(context).colorScheme;
+    final color = category?.color ?? scheme.primary;
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(22),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? color.withValues(alpha: 0.25)
+                  : scheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: isSelected ? scheme.onSurface : Colors.transparent,
+                width: 1.5,
               ),
             ),
-          ],
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (category != null) ...[
+                  Text(category!.emoji, style: const TextStyle(fontSize: 16)),
+                  const SizedBox(width: 5),
+                ],
+                Text(
+                  category?.label ?? '전체',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: scheme.onSurface,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

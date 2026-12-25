@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/expense_model.dart';
+import 'ui.dart';
 
 class ExpenseCard extends StatelessWidget {
   final ExpenseModel expense;
@@ -55,7 +56,7 @@ class ExpenseCard extends StatelessWidget {
                     Text(
                       expense.storeName,
                       style: const TextStyle(
-                        fontSize: 15,
+                        fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
                       maxLines: 1,
@@ -67,7 +68,7 @@ class ExpenseCard extends StatelessWidget {
                         Text(
                           dateFormat.format(expense.date),
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 13,
                             color: Theme.of(
                               context,
                             ).colorScheme.onSurfaceVariant,
@@ -87,6 +88,7 @@ class ExpenseCard extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: 10),
               // 금액
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -97,7 +99,7 @@ class ExpenseCard extends StatelessWidget {
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                       color: expense.category.isIncome
-                          ? Colors.green
+                          ? incomeColor(context)
                           : Theme.of(context).colorScheme.error,
                     ),
                   ),
@@ -114,7 +116,7 @@ class ExpenseCard extends StatelessWidget {
                     child: Text(
                       expense.paymentMethod,
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: 12,
                         color: Theme.of(
                           context,
                         ).colorScheme.onSecondaryContainer,

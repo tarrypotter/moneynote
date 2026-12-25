@@ -21,19 +21,19 @@ class MonthlySummaryCard extends StatelessWidget {
     final formatter = NumberFormat('#,###', 'ko_KR');
     final totalExpense = summary?.totalAmount ?? 0;
     final totalIncome = summary?.totalIncome ?? 0;
-    final categories = summary?.sortedCategoryTotals ?? [];
+    // 막대는 지출만 보여 준다
+    final categories = (summary?.sortedCategoryTotals ?? [])
+        .where((e) => !e.key.isIncome)
+        .toList();
 
     return Container(
       margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 22),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            Theme.of(context).colorScheme.primary,
-            Theme.of(context).colorScheme.primary.withValues(alpha: 0.7),
-          ],
+          colors: [const Color(0xFF5B4596), const Color(0xFF7A66B3)],
         ),
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
@@ -55,25 +55,29 @@ class MonthlySummaryCard extends StatelessWidget {
                 children: [
                   if (onPreviousMonth != null)
                     IconButton(
-                      icon: const Icon(Icons.chevron_left_rounded, color: Colors.white),
+                      icon: const Icon(
+                        Icons.chevron_left_rounded,
+                        color: Colors.white,
+                      ),
                       onPressed: onPreviousMonth,
-                      constraints: const BoxConstraints(),
-                      padding: const EdgeInsets.only(right: 8),
+                      tooltip: '이전 달',
                     ),
                   Text(
                     '${month.year}년 ${month.month}월',
                     style: TextStyle(
                       fontSize: 16,
-                      color: Colors.white.withValues(alpha: 0.9),
+                      color: Colors.white,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   if (onNextMonth != null)
                     IconButton(
-                      icon: const Icon(Icons.chevron_right_rounded, color: Colors.white),
+                      icon: const Icon(
+                        Icons.chevron_right_rounded,
+                        color: Colors.white,
+                      ),
                       onPressed: onNextMonth,
-                      constraints: const BoxConstraints(),
-                      padding: const EdgeInsets.only(left: 8),
+                      tooltip: '다음 달',
                     ),
                 ],
               ),
@@ -96,7 +100,7 @@ class MonthlySummaryCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
           // 수입 / 지출
           Row(
             children: [
@@ -106,43 +110,46 @@ class MonthlySummaryCard extends StatelessWidget {
                   children: [
                     Text(
                       '${month.month}월 수입',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.white.withValues(alpha: 0.8),
-                      ),
+                      style: TextStyle(fontSize: 14, color: Colors.white),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      '+${formatter.format(totalIncome)}원',
-                      style: const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        letterSpacing: -1,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '+${formatter.format(totalIncome)}원',
+                        style: const TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                          letterSpacing: -1,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       '${month.month}월 지출',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.white.withValues(alpha: 0.8),
-                      ),
+                      style: TextStyle(fontSize: 14, color: Colors.white),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      '-${formatter.format(totalExpense)}원',
-                      style: const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        letterSpacing: -1,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '-${formatter.format(totalExpense)}원',
+                        style: const TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                          letterSpacing: -1,
+                        ),
                       ),
                     ),
                   ],
@@ -192,11 +199,8 @@ class MonthlySummaryCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      '${entry.key.emoji} $ratio%',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Colors.white.withValues(alpha: 0.85),
-                      ),
+                      '${entry.key.label} $ratio%',
+                      style: TextStyle(fontSize: 13, color: Colors.white),
                     ),
                   ],
                 );

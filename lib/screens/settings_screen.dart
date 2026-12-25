@@ -6,6 +6,7 @@ import '../providers/theme_provider.dart';
 import '../services/backup_file.dart';
 import '../services/local_store.dart';
 import '../services/receipt_ocr_service.dart';
+import '../widgets/ui.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -17,9 +18,7 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   void _toast(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text), behavior: SnackBarBehavior.floating),
-    );
+    showToast(context, text);
   }
 
   Future<void> _export() async {
@@ -31,7 +30,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         '내역 ${(data['expenses'] as List).length}건, 노트 ${(data['notes'] as List).length}개를 백업했어요',
       );
     } catch (e) {
-      _toast('백업 실패: $e');
+      _toast('백업하지 못했어요: $e');
     }
   }
 
@@ -76,7 +75,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } on FormatException catch (e) {
       _toast(e.message);
     } catch (e) {
-      _toast('불러오기 실패: $e');
+      _toast('불러오지 못했어요: $e');
     }
   }
 
@@ -93,7 +92,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'Google AI Studio에서 받은 Gemini API 키를 넣어주세요. '
               '키는 이 기기에만 저장되고 백업 파일에는 들어가지 않아요. '
               '스캔할 때 사진은 분석을 위해 Google로 전송됩니다.',
-              style: TextStyle(fontSize: 13, height: 1.5),
+              style: TextStyle(fontSize: 14, height: 1.5),
             ),
             const SizedBox(height: 16),
             TextField(
@@ -155,76 +154,88 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('설정', style: TextStyle(fontWeight: FontWeight.w700)),
-      ),
-      body: ListView(
-        children: [
-          const SizedBox(height: 8),
-          group([
-            ListTile(
-              contentPadding: const EdgeInsets.all(16),
-              leading: CircleAvatar(
-                radius: 24,
-                backgroundColor: scheme.primary,
-                child: Icon(Icons.phone_iphone_rounded, color: scheme.onPrimary),
-              ),
-              title: const Text(
-                '이 기기에만 저장돼요',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              subtitle: const Text('로그인 없이 씁니다. 브라우저 데이터를 지우면 사라지니 가끔 백업해 주세요.'),
-            ),
-          ]),
-          heading('백업'),
-          group([
-            ListTile(
-              onTap: _export,
-              leading: const Icon(Icons.download_rounded),
-              title: const Text('JSON으로 백업하기'),
-              subtitle: const Text('내역·노트·영수증 사진을 파일 하나로'),
-            ),
-            const Divider(height: 1),
-            ListTile(
-              onTap: _import,
-              leading: const Icon(Icons.upload_file_rounded),
-              title: const Text('백업 불러오기'),
-              subtitle: const Text('합치기 또는 덮어쓰기'),
-            ),
-          ]),
-          heading('앱 설정'),
-          group([
-            SwitchListTile(
-              value: themeProvider.isDarkMode,
-              onChanged: themeProvider.toggleTheme,
-              title: const Text('다크 모드'),
-              secondary: Icon(
-                themeProvider.isDarkMode
-                    ? Icons.dark_mode_rounded
-                    : Icons.light_mode_rounded,
-              ),
-            ),
-            const Divider(height: 1),
-            ListTile(
-              onTap: _editKey,
-              leading: const Icon(Icons.auto_awesome_rounded),
-              title: const Text('AI 스캔 키'),
-              subtitle: Text(
-                ReceiptOcrService.isConfigured ? '저장됨' : '영수증·뱅킹 스캔에 필요해요',
-              ),
-              trailing: const Icon(Icons.chevron_right_rounded, size: 20),
-            ),
-          ]),
-          const SizedBox(height: 40),
-          Center(
-            child: Text(
-              'MoneyNote v2.0.0',
-              style: TextStyle(fontSize: 12, color: scheme.outline),
-            ),
+    return LayoutBuilder(
+      builder: (context, box) => Scaffold(
+        appBar: AppBar(
+          titleSpacing: sideSpace(box.maxWidth) + 20,
+          title: const Text(
+            '설정',
+            style: TextStyle(fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 24),
-        ],
+        ),
+        body: ListView(
+          padding: sideGap(box.maxWidth),
+          children: [
+            const SizedBox(height: 8),
+            group([
+              ListTile(
+                contentPadding: const EdgeInsets.all(16),
+                leading: CircleAvatar(
+                  radius: 24,
+                  backgroundColor: scheme.primary,
+                  child: Icon(
+                    Icons.phone_iphone_rounded,
+                    color: scheme.onPrimary,
+                  ),
+                ),
+                title: const Text(
+                  '이 기기에만 저장돼요',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: const Text(
+                  '로그인 없이 씁니다. 브라우저 데이터를 지우면 사라지니 가끔 백업해 주세요.',
+                ),
+              ),
+            ]),
+            heading('백업'),
+            group([
+              ListTile(
+                onTap: _export,
+                leading: const Icon(Icons.download_rounded),
+                title: const Text('JSON으로 백업하기'),
+                subtitle: const Text('내역·노트·영수증 사진을 파일 하나로'),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                onTap: _import,
+                leading: const Icon(Icons.upload_file_rounded),
+                title: const Text('백업 불러오기'),
+                subtitle: const Text('합치기 또는 덮어쓰기'),
+              ),
+            ]),
+            heading('앱 설정'),
+            group([
+              SwitchListTile(
+                value: theme.brightness == Brightness.dark,
+                onChanged: themeProvider.toggleTheme,
+                title: const Text('어두운 화면'),
+                secondary: Icon(
+                  theme.brightness == Brightness.dark
+                      ? Icons.dark_mode_rounded
+                      : Icons.light_mode_rounded,
+                ),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                onTap: _editKey,
+                leading: const Icon(Icons.auto_awesome_rounded),
+                title: const Text('AI 스캔 키'),
+                subtitle: Text(
+                  ReceiptOcrService.isConfigured ? '저장됨' : '영수증·뱅킹 스캔에 필요해요',
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+              ),
+            ]),
+            const SizedBox(height: 40),
+            Center(
+              child: Text(
+                'MoneyNote v2.1.0',
+                style: TextStyle(fontSize: 12, color: scheme.outline),
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
+        ),
       ),
     );
   }
