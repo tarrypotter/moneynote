@@ -1,5 +1,5 @@
 /* MoneyNote 서비스 워커: 앱 파일은 새 것을 먼저 받고, 오프라인이면 저장본을 쓴다. */
-const CACHE = 'moneynote-app-v2.0.0';
+const CACHE = 'moneynote-app-v2.1.0';
 const FONTS = 'moneynote-fonts';
 const SHELL = ['./', 'index.html', 'flutter_bootstrap.js', 'main.dart.js', 'manifest.json',
   'favicon.png', 'icons/Icon-192.png', 'icons/Icon-512.png', 'version.json',
