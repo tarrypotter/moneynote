@@ -1,10 +1,12 @@
 /* MoneyNote 서비스 워커: 앱 파일은 새 것을 먼저 받고, 오프라인이면 저장본을 쓴다. */
-const CACHE = 'moneynote-app-v2.1.0';
+const CACHE = 'moneynote-app-v3.0.0';
 const FONTS = 'moneynote-fonts';
 const SHELL = ['./', 'index.html', 'flutter_bootstrap.js', 'main.dart.js', 'manifest.json',
   'favicon.png', 'icons/Icon-192.png', 'icons/Icon-512.png', 'version.json',
   'assets/AssetManifest.bin.json', 'assets/FontManifest.json',
   'assets/fonts/MaterialIcons-Regular.otf',
+  'assets/assets/fonts/Pretendard-Regular.woff2', 'assets/assets/fonts/Pretendard-SemiBold.woff2',
+  'assets/assets/fonts/Pretendard-Bold.woff2', 'assets/assets/fonts/Pretendard-ExtraBold.woff2',
   'canvaskit/chromium/canvaskit.js', 'canvaskit/chromium/canvaskit.wasm',
   'canvaskit/canvaskit.js', 'canvaskit/canvaskit.wasm'];
 
