@@ -18,7 +18,10 @@ class NoteProvider with ChangeNotifier {
     notifyListeners();
 
     _notesSubscription = _store.getNotes().listen((notes) {
-      _notes = notes;
+      _notes = [
+        ...notes.where((n) => n.pinned),
+        ...notes.where((n) => !n.pinned),
+      ];
       _isLoading = false;
       notifyListeners();
     });
@@ -30,8 +33,8 @@ class NoteProvider with ChangeNotifier {
     _notes = [];
   }
 
-  Future<void> addNote(NoteModel note) async {
-    await _store.addNote(note);
+  Future<String> addNote(NoteModel note) async {
+    return _store.addNote(note);
   }
 
   Future<void> updateNote(NoteModel note) async {

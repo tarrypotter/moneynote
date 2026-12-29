@@ -1,60 +1,43 @@
 import 'package:flutter/material.dart';
 
+/// 분류. 기록에는 이름(label)이 저장되므로 이름은 바꾸지 않고 새 분류만 더한다.
 enum ExpenseCategory {
-  food('식비', '🍚', Color(0xFFFF6B6B)),
-  transport('교통', '🚌', Color(0xFF4ECDC4)),
-  shopping('쇼핑', '🛍️', Color(0xFFFFE66D)),
-  medical('의료', '💊', Color(0xFF95E1D3)),
-  culture('문화', '🎬', Color(0xFFA8E6CF)),
-  housing('주거', '🏠', Color(0xFFDDA0DD)),
-  education('교육', '📚', Color(0xFF87CEEB)),
-  other('기타지출', '❓', Color(0xFFB0BEC5)),
-  
-  // Income categories
-  salary('급여', '💰', Color(0xFF4CAF50)),
-  allowance('용돈', '💵', Color(0xFF8BC34A)),
-  incomeOther('기타수입', '🪙', Color(0xFFCDDC39));
+  food('식비', Icons.restaurant_rounded, Color(0xFFDD6B35)),
+  cafe('카페·간식', Icons.local_cafe_rounded, Color(0xFFA9714B)),
+  transport('교통', Icons.directions_bus_rounded, Color(0xFF3B7DD0)),
+  shopping('쇼핑', Icons.shopping_bag_rounded, Color(0xFFC79A1E)),
+  living('생활', Icons.cleaning_services_rounded, Color(0xFF2F9C95)),
+  housing('주거', Icons.home_rounded, Color(0xFF8262C6)),
+  telecom('통신', Icons.phone_iphone_rounded, Color(0xFF5468C8)),
+  subscription('구독', Icons.autorenew_rounded, Color(0xFFC2528D)),
+  medical('의료', Icons.medical_services_rounded, Color(0xFFCF4F4B)),
+  beauty('미용', Icons.content_cut_rounded, Color(0xFFD07AA8)),
+  culture('문화', Icons.movie_rounded, Color(0xFF5E9A3A)),
+  travel('여행', Icons.flight_takeoff_rounded, Color(0xFF2E93B8)),
+  education('교육', Icons.school_rounded, Color(0xFF4F7F6B)),
+  gift('경조사·선물', Icons.card_giftcard_rounded, Color(0xFFB0563C)),
+  other('기타지출', Icons.more_horiz_rounded, Color(0xFF7C7788)),
+
+  salary('급여', Icons.work_rounded, Color(0xFF1F7F57)),
+  partTime('알바', Icons.schedule_rounded, Color(0xFF3B8F6E)),
+  allowance('용돈', Icons.savings_rounded, Color(0xFF6B9A36)),
+  refund('환급·이자', Icons.replay_rounded, Color(0xFF2F8E9C)),
+  incomeOther('기타수입', Icons.add_card_rounded, Color(0xFF7C7788));
 
   final String label;
-  final String emoji;
+  final IconData icon;
   final Color color;
 
-  const ExpenseCategory(this.label, this.emoji, this.color);
+  const ExpenseCategory(this.label, this.icon, this.color);
 
-  bool get isIncome =>
-      this == ExpenseCategory.salary ||
-      this == ExpenseCategory.allowance ||
-      this == ExpenseCategory.incomeOther;
+  bool get isIncome => index >= ExpenseCategory.salary.index;
 
-  static ExpenseCategory fromString(String value) {
-    return ExpenseCategory.values.firstWhere(
-      (e) => e.label == value || e.name == value,
-      orElse: () => ExpenseCategory.other,
-    );
-  }
+  static List<ExpenseCategory> of({required bool income}) =>
+      values.where((c) => c.isIncome == income).toList();
 
-  IconData get icon {
-    switch (this) {
-      case ExpenseCategory.food:
-        return Icons.restaurant;
-      case ExpenseCategory.transport:
-        return Icons.directions_bus;
-      case ExpenseCategory.shopping:
-        return Icons.shopping_bag;
-      case ExpenseCategory.medical:
-        return Icons.local_hospital;
-      case ExpenseCategory.culture:
-        return Icons.movie;
-      case ExpenseCategory.housing:
-        return Icons.home;
-      case ExpenseCategory.education:
-        return Icons.school;
-      case ExpenseCategory.salary:
-      case ExpenseCategory.allowance:
-      case ExpenseCategory.incomeOther:
-        return Icons.attach_money;
-      case ExpenseCategory.other:
-        return Icons.help_outline;
-    }
-  }
+  static ExpenseCategory fromString(String value) =>
+      ExpenseCategory.values.firstWhere(
+        (e) => e.label == value || e.name == value,
+        orElse: () => ExpenseCategory.other,
+      );
 }

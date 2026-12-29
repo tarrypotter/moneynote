@@ -35,7 +35,7 @@ class ReceiptOcrService {
 
   GenerativeModel get _model {
     if (!isConfigured) {
-      throw const FormatException('설정에서 Gemini API 키를 먼저 넣어주세요.');
+      throw const FormatException('설정에서 Gemini API 키를 먼저 넣어 주세요.');
     }
     return GenerativeModel(model: 'gemini-flash-latest', apiKey: _geminiApiKey);
   }
@@ -62,11 +62,10 @@ class ReceiptOcrService {
 
   /// Gemini Vision API로 영수증 분석
   Future<Map<String, dynamic>> analyzeReceipt(Uint8List imageBytes) async {
-    const prompt =
-        '''이 영수증 이미지에서 다음 정보를 추출해서 반드시 JSON 형식으로만 응답해줘.
+    const prompt = '''이 영수증 이미지에서 다음 정보를 추출해서 반드시 JSON 형식으로만 응답해줘.
 다른 텍스트는 절대 포함하지 마.
 필드: store_name, date(YYYY-MM-DD), total_amount(숫자만), 
-items(name/price/quantity 배열), category(식비/교통/쇼핑/의료/문화/주거/교육/기타 중 하나), 
+items(name/price/quantity 배열), category(식비/카페·간식/교통/쇼핑/생활/주거/통신/구독/의료/미용/문화/여행/교육/경조사·선물/기타 중 하나), 
 payment_method(현금/카드/간편결제 중 하나)
 
 예시 응답 형식:
@@ -100,8 +99,7 @@ payment_method(현금/카드/간편결제 중 하나)
   Future<List<Map<String, dynamic>>> analyzeFinanceScreenshot(
     Uint8List imageBytes,
   ) async {
-    const prompt =
-        '''이 이미지는 토스, 카카오페이, 은행 앱 등의 금융 앱 화면 캡처입니다.
+    const prompt = '''이 이미지는 토스, 카카오페이, 은행 앱 등의 금융 앱 화면 캡처입니다.
 이미지에서 모든 거래 내역을 추출해서 반드시 JSON 배열 형식으로만 응답해줘.
 다른 텍스트는 절대 포함하지 마.
 
@@ -111,7 +109,7 @@ payment_method(현금/카드/간편결제 중 하나)
 - time: 거래 시간 (HH:mm 형식, 없으면 빈 문자열)
 - total_amount: 금액 (숫자만, 반드시 양수)
 - type: "expense"(지출/출금/결제/송금) 또는 "income"(수입/입금/환불/충전)
-- category: 식비/교통/쇼핑/의료/문화/주거/교육/수입/기타 중 하나
+- category: 식비/카페·간식/교통/쇼핑/생활/주거/통신/구독/의료/미용/문화/여행/교육/경조사·선물/수입/기타 중 하나
 - payment_method: 카드/계좌이체/간편결제/현금 중 하나
 
 수입/지출 판단 기준:
@@ -278,9 +276,7 @@ payment_method(현금/카드/간편결제 중 하나)
   }) async {
     final imageBytes = await imageFile.readAsBytes();
     final ocrResults = await analyzeFinanceScreenshot(imageBytes);
-    return parseFinanceScreenshotToExpenses(
-      ocrResults: ocrResults,
-    );
+    return parseFinanceScreenshotToExpenses(ocrResults: ocrResults);
   }
 
   // ───────────────── 내부 유틸 ─────────────────

@@ -1,12 +1,14 @@
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import '../providers/expense_provider.dart';
 import '../models/expense_model.dart';
 import '../services/receipt_ocr_service.dart';
+import '../services/message_parser.dart';
 import '../widgets/ui.dart';
+import 'add_expense_screen.dart';
 
 class ReceiptScanScreen extends StatefulWidget {
   const ReceiptScanScreen({super.key});
@@ -32,7 +34,7 @@ class _ReceiptScanScreenState extends State<ReceiptScanScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
     _tabController.addListener(() {
       // 탭 전환 시 각 탭의 스캔 결과 초기화
       if (!_tabController.indexIsChanging) {
@@ -60,22 +62,20 @@ class _ReceiptScanScreenState extends State<ReceiptScanScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          '스캔 등록',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
-        titleSpacing: 20,
+        title: const Text('읽어서 적기'),
         bottom: TabBar(
           controller: _tabController,
           tabs: const [
-            Tab(icon: Icon(Icons.receipt_long_rounded), text: '영수증'),
-            Tab(icon: Icon(Icons.smartphone_rounded), text: '토스·뱅킹'),
+            Tab(text: '결제 문자'),
+            Tab(text: '영수증'),
+            Tab(text: '은행 캡처'),
           ],
         ),
       ),
       body: TabBarView(
         controller: _tabController,
         children: [
+          const _MessageTab(),
           _ReceiptTab(
             selectedImage: _selectedImage,
             imageBytes: _imageBytes,
@@ -169,8 +169,8 @@ class _ReceiptTab extends StatelessWidget {
                   const SizedBox(height: 32),
                   _buildImagePlaceholder(
                     theme,
-                    '영수증 사진을 선택해주세요',
-                    '카메라로 찍거나 갤러리에서 고르세요',
+                    '영수증 사진 고르기',
+                    '가게, 금액, 산 것을 읽어요',
                   ),
                   const SizedBox(height: 20),
                   _buildPickButtons(context, expense),
@@ -203,8 +203,7 @@ class _ReceiptTab extends StatelessWidget {
                     controller: memoController,
                     maxLines: 3,
                     decoration: InputDecoration(
-                      labelText: '메모 (선택사항)',
-                      hintText: '이 지출에 대한 메모를 남겨보세요',
+                      labelText: '메모',
                       prefixIcon: const Icon(Icons.note_outlined),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -354,10 +353,7 @@ class _ReceiptTab extends StatelessWidget {
               value: '${formatter.format(expense.totalAmount)}원',
               isHighlighted: true,
             ),
-            _InfoRow(
-              label: '카테고리',
-              value: '${expense.category.emoji} ${expense.category.label}',
-            ),
+            _InfoRow(label: '카테고리', value: expense.category.label),
             _InfoRow(label: '결제수단', value: expense.paymentMethod),
             if (expense.items.isNotEmpty) ...[
               const SizedBox(height: 8),
@@ -467,7 +463,7 @@ class _FinanceScanTab extends StatelessWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            '토스, 카카오페이, 은행 앱의 거래 내역 화면을 캡처해서 올려 주세요. 여러 건을 한 번에 등록할 수 있어요.',
+                            '거래 내역 화면을 캡처해서 올리면 여러 건을 한 번에 적어요.',
                             style: TextStyle(
                               fontSize: 13,
                               color: theme.colorScheme.onPrimaryContainer,
@@ -481,8 +477,8 @@ class _FinanceScanTab extends StatelessWidget {
                   const SizedBox(height: 20),
                   _buildImagePlaceholder(
                     theme,
-                    '금융 앱 캡처를 선택해주세요',
-                    '거래 내역을 찾아서 나눠 드려요',
+                    '캡처한 화면 고르기',
+                    '토스, 카카오페이, 은행 앱',
                   ),
                   const SizedBox(height: 20),
                   Row(
@@ -755,7 +751,7 @@ class _FinanceItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final color = isIncome ? incomeColor(context) : theme.colorScheme.error;
+    final color = isIncome ? incomeColor(context) : theme.colorScheme.onSurface;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -763,7 +759,7 @@ class _FinanceItemCard extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         decoration: BoxDecoration(
           color: isSelected
-              ? theme.colorScheme.surface
+              ? theme.colorScheme.surfaceContainerLowest
               : theme.colorScheme.surfaceContainerHighest.withValues(
                   alpha: 0.3,
                 ),
@@ -819,7 +815,7 @@ class _FinanceItemCard extends StatelessWidget {
             child: Row(
               children: [
                 Text(
-                  '${item.category.emoji} ${item.category.label}',
+                  item.category.label,
                   style: TextStyle(
                     fontSize: 13,
                     color: theme.colorScheme.onSurfaceVariant,
@@ -870,7 +866,7 @@ Widget _buildConfigWarning(ThemeData theme) {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '스캔하려면 Gemini API 키가 필요해요',
+                '사진을 읽으려면 Gemini API 키가 필요해요',
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
@@ -879,7 +875,7 @@ Widget _buildConfigWarning(ThemeData theme) {
               ),
               const SizedBox(height: 4),
               Text(
-                '설정의 \'AI 스캔 키\'에 넣으면 바로 쓸 수 있어요. 직접 입력은 키 없이도 돼요.',
+                '설정의 \'사진 읽기 키\'에 넣어 주세요. 결제 문자는 키 없이 읽어요.',
                 style: TextStyle(
                   fontSize: 13,
                   height: 1.5,
@@ -1138,4 +1134,89 @@ class _InfoRow extends StatelessWidget {
       ),
     );
   }
+}
+
+// ═══════════════════════ 결제 문자 탭 ═══════════════════════
+
+class _MessageTab extends StatefulWidget {
+  const _MessageTab();
+  @override
+  State<_MessageTab> createState() => _MessageTabState();
+}
+
+class _MessageTabState extends State<_MessageTab> {
+  final _text = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _paste() async {
+    final d = await Clipboard.getData(Clipboard.kTextPlain);
+    if (!mounted) return;
+    if ((d?.text ?? '').isEmpty) {
+      return showToast(context, '붙여 넣을 글이 없어요');
+    }
+    setState(() => _text.text = d!.text!);
+  }
+
+  void _read() {
+    final m = parseMessage(_text.text);
+    if (m == null) return showToast(context, '금액을 찾지 못했어요', error: true);
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AddExpenseScreen(
+          initialIsIncome: m.income,
+          name: m.name,
+          amount: m.amount,
+          date: m.date,
+          payment: m.payment,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: const EdgeInsets.all(20),
+    child: CenterBox(
+      max: 560,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _text,
+            minLines: 6,
+            maxLines: 10,
+            onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(
+              hintText: '카드 승인 문자나 은행 알림을 그대로 붙여 넣어 주세요',
+              hintMaxLines: 3,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.tonal(
+                  onPressed: _paste,
+                  child: const Text('붙여 넣기'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton(
+                  onPressed: _text.text.trim().isEmpty ? null : _read,
+                  child: const Text('읽기'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 }

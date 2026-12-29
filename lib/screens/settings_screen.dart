@@ -2,11 +2,18 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../providers/book_provider.dart';
+import '../providers/expense_provider.dart';
 import '../providers/theme_provider.dart';
 import '../services/backup_file.dart';
+import '../services/csv.dart';
 import '../services/local_store.dart';
 import '../services/receipt_ocr_service.dart';
 import '../widgets/ui.dart';
+import 'budget_screen.dart';
+import 'recurring_screen.dart';
+
+const kAppVersion = '3.0.0';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -16,25 +23,12 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  void _toast(String text) {
-    if (!mounted) return;
-    showToast(context, text);
-  }
-
-  Future<void> _export() async {
-    try {
-      final data = await LocalStore.instance.exportBackup();
-      final stamp = DateFormat('yyyyMMdd-HHmm').format(DateTime.now());
-      downloadJson('moneynote-backup-$stamp.json', data);
-      _toast(
-        '내역 ${(data['expenses'] as List).length}건, 노트 ${(data['notes'] as List).length}개를 백업했어요',
-      );
-    } catch (e) {
-      _toast('백업하지 못했어요: $e');
-    }
+  void _toast(String text, {bool error = false, VoidCallback? undo}) {
+    if (mounted) showToast(context, text, error: error, undo: undo);
   }
 
   Future<void> _import() async {
+    final book = context.read<BookProvider>();
     final text = await pickJsonText();
     if (text == null || !mounted) return;
     try {
@@ -42,7 +36,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       try {
         decoded = json.decode(text);
       } on FormatException {
-        throw const FormatException('JSON 파일이 아닙니다.');
+        throw const FormatException('백업 파일이 아니에요');
       }
       final backup = LocalStore.parseBackup(decoded);
       final replace = await showDialog<bool>(
@@ -50,8 +44,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         builder: (context) => AlertDialog(
           title: const Text('백업 불러오기'),
           content: Text(
-            '내역 ${backup.expenses.length}건, 노트 ${backup.notes.length}개가 들어 있어요.\n\n'
-            '합치기는 지금 기록을 남겨 두고, 덮어쓰기는 지금 기록을 모두 지운 뒤 불러옵니다.',
+            '내역 ${backup.expenses.length}건, 노트 ${backup.notes.length}개가 들어 있어요. '
+            '지금 기록에 더할까요, 지금 기록을 지우고 바꿀까요?',
+            style: const TextStyle(height: 1.5),
           ),
           actions: [
             TextButton(
@@ -60,23 +55,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             TextButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('덮어쓰기'),
+              child: const Text('바꾸기'),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('합치기'),
+              child: const Text('더하기'),
             ),
           ],
         ),
       );
       if (replace == null) return;
+      // 되돌릴 수 있게 지금 기록을 담아 둔다
+      final before = LocalStore.parseBackup(
+        json.decode(json.encode(await LocalStore.instance.exportBackup())),
+      );
       await LocalStore.instance.restore(backup, replace: replace);
-      _toast('백업을 불러왔어요');
+      await book.load();
+      _toast(
+        '백업을 불러왔어요',
+        undo: () async {
+          await LocalStore.instance.restore(before, replace: true);
+          await book.load();
+        },
+      );
     } on FormatException catch (e) {
-      _toast(e.message);
+      _toast(e.message, error: true);
     } catch (e) {
-      _toast('불러오지 못했어요: $e');
+      _toast('불러오지 못했어요: $e', error: true);
     }
+  }
+
+  void _csv() {
+    final rows = context.read<ExpenseProvider>().all;
+    if (rows.isEmpty) return _toast('내역이 없어요');
+    downloadText(
+      'moneynote-${DateFormat('yyyyMMdd').format(DateTime.now())}.csv',
+      expensesCsv(rows),
+      'text/csv;charset=utf-8',
+    );
+    _toast('내역 ${rows.length}건을 파일로 받았어요');
   }
 
   Future<void> _editKey() async {
@@ -84,14 +101,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final key = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('AI 스캔 키'),
+        title: const Text('사진 읽기 키'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text(
-              'Google AI Studio에서 받은 Gemini API 키를 넣어주세요. '
-              '키는 이 기기에만 저장되고 백업 파일에는 들어가지 않아요. '
-              '스캔할 때 사진은 분석을 위해 Google로 전송됩니다.',
+              'Google AI Studio에서 받은 Gemini API 키를 넣어 주세요. '
+              '키는 이 기기에만 저장되고 백업에는 들어가지 않아요. '
+              '읽을 사진은 Google로 보내져요.',
               style: TextStyle(fontSize: 14, height: 1.5),
             ),
             const SizedBox(height: 16),
@@ -128,113 +145,138 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _toast(key.isEmpty ? '키를 지웠어요' : '키를 저장했어요');
   }
 
+  void _install() => showDialog<void>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: const Text('홈 화면에 추가'),
+      content: Text(
+        Theme.of(c).platform == TargetPlatform.iOS
+            ? '사파리의 공유 버튼을 누르고 홈 화면에 추가를 고르세요.'
+            : '브라우저 메뉴에서 앱 설치나 홈 화면에 추가를 고르세요.',
+        style: const TextStyle(height: 1.5),
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(c),
+          child: const Text('확인'),
+        ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final themeProvider = context.watch<ThemeProvider>();
-
-    Widget heading(String text) => Padding(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
-      child: Text(
-        text,
-        style: theme.textTheme.labelLarge?.copyWith(
-          color: scheme.primary,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-    Widget group(List<Widget> children) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Material(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
-        child: Column(children: children),
-      ),
-    );
-
-    return LayoutBuilder(
-      builder: (context, box) => Scaffold(
-        appBar: AppBar(
-          titleSpacing: sideSpace(box.maxWidth) + 20,
-          title: const Text(
-            '설정',
-            style: TextStyle(fontWeight: FontWeight.w700),
-          ),
-        ),
-        body: ListView(
-          padding: sideGap(box.maxWidth),
-          children: [
-            const SizedBox(height: 8),
-            group([
-              ListTile(
-                contentPadding: const EdgeInsets.all(16),
-                leading: CircleAvatar(
-                  radius: 24,
-                  backgroundColor: scheme.primary,
-                  child: Icon(
-                    Icons.phone_iphone_rounded,
-                    color: scheme.onPrimary,
-                  ),
-                ),
-                title: const Text(
-                  '이 기기에만 저장돼요',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: const Text(
-                  '로그인 없이 씁니다. 브라우저 데이터를 지우면 사라지니 가끔 백업해 주세요.',
-                ),
-              ),
-            ]),
-            heading('백업'),
-            group([
-              ListTile(
-                onTap: _export,
-                leading: const Icon(Icons.download_rounded),
-                title: const Text('JSON으로 백업하기'),
-                subtitle: const Text('내역·노트·영수증 사진을 파일 하나로'),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                onTap: _import,
-                leading: const Icon(Icons.upload_file_rounded),
-                title: const Text('백업 불러오기'),
-                subtitle: const Text('합치기 또는 덮어쓰기'),
-              ),
-            ]),
-            heading('앱 설정'),
-            group([
-              SwitchListTile(
-                value: theme.brightness == Brightness.dark,
-                onChanged: themeProvider.toggleTheme,
-                title: const Text('어두운 화면'),
-                secondary: Icon(
-                  theme.brightness == Brightness.dark
-                      ? Icons.dark_mode_rounded
-                      : Icons.light_mode_rounded,
-                ),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                onTap: _editKey,
-                leading: const Icon(Icons.auto_awesome_rounded),
-                title: const Text('AI 스캔 키'),
-                subtitle: Text(
-                  ReceiptOcrService.isConfigured ? '저장됨' : '영수증·뱅킹 스캔에 필요해요',
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded, size: 20),
-              ),
-            ]),
-            const SizedBox(height: 40),
-            Center(
-              child: Text(
-                'MoneyNote v2.1.0',
-                style: TextStyle(fontSize: 12, color: scheme.outline),
-              ),
+    final theme = context.watch<ThemeProvider>();
+    final book = context.watch<BookProvider>();
+    final s = Theme.of(context).colorScheme;
+    Widget tile(
+      IconData i,
+      String t,
+      VoidCallback tap, {
+      String? sub,
+      String? value,
+    }) => ListTile(
+      leading: Icon(i, size: 22),
+      title: Text(t),
+      subtitle: sub == null ? null : Text(sub),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (value != null)
+            Text(
+              value,
+              style: TextStyle(fontSize: 14, color: s.onSurfaceVariant),
             ),
-            const SizedBox(height: 24),
+          Icon(Icons.chevron_right_rounded, size: 20, color: s.outline),
+        ],
+      ),
+      onTap: tap,
+    );
+    Widget group(List<Widget> c) => Panel(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (final (i, w) in c.indexed) ...[
+            if (i > 0) const Divider(indent: 16, endIndent: 16),
+            w,
           ],
+        ],
+      ),
+    );
+    final last = book.lastBackup;
+    return Scaffold(
+      appBar: AppBar(title: const Text('설정')),
+      body: SafeArea(
+        child: CenterBox(
+          max: 620,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            children: [
+              const SectionTitle('화면'),
+              SegmentedButton<ThemeMode>(
+                showSelectedIcon: false,
+                style: const ButtonStyle(
+                  minimumSize: WidgetStatePropertyAll(Size.fromHeight(46)),
+                ),
+                segments: const [
+                  ButtonSegment(value: ThemeMode.system, label: Text('자동')),
+                  ButtonSegment(value: ThemeMode.light, label: Text('밝게')),
+                  ButtonSegment(value: ThemeMode.dark, label: Text('어둡게')),
+                ],
+                selected: {theme.themeMode},
+                onSelectionChanged: (v) => theme.setMode(v.first),
+              ),
+              const SectionTitle('가계부'),
+              group([
+                tile(
+                  Icons.speed_rounded,
+                  '한 달 예산',
+                  () => pushPage(context, const BudgetScreen()),
+                  value: book.budget == 0 ? null : won(context, book.budget),
+                ),
+                tile(
+                  Icons.event_repeat_rounded,
+                  '반복 내역',
+                  () => pushPage(context, const RecurringScreen()),
+                  value: book.recurring.isEmpty
+                      ? null
+                      : '${book.recurring.length}개',
+                ),
+                tile(
+                  Icons.document_scanner_outlined,
+                  '사진 읽기 키',
+                  _editKey,
+                  value: ReceiptOcrService.isConfigured ? '저장됨' : null,
+                ),
+              ]),
+              const SectionTitle('기록'),
+              group([
+                tile(
+                  Icons.download_rounded,
+                  '백업 파일 받기',
+                  () => exportBackupFile(context),
+                  sub: last == null
+                      ? '이 기기에만 저장되니 가끔 받아 두세요'
+                      : '마지막 백업 ${DateFormat('yyyy.M.d').format(last)}',
+                ),
+                tile(Icons.upload_file_rounded, '백업 불러오기', _import),
+                tile(Icons.table_view_outlined, '엑셀용 파일 받기', _csv),
+              ]),
+              if (!isInstalledApp) ...[
+                const SectionTitle('앱'),
+                group([
+                  tile(Icons.add_to_home_screen_rounded, '홈 화면에 추가', _install),
+                ]),
+              ],
+              const SizedBox(height: 28),
+              Center(
+                child: Text(
+                  'MoneyNote $kAppVersion',
+                  style: TextStyle(fontSize: 12.5, color: s.outline),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

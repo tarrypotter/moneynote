@@ -6,37 +6,29 @@ class ThemeProvider with ChangeNotifier {
   ThemeMode _themeMode = ThemeMode.system;
 
   ThemeMode get themeMode => _themeMode;
-  bool get isDarkMode => _themeMode == ThemeMode.dark;
 
   ThemeProvider() {
-    _loadTheme();
+    _load();
   }
 
-  Future<void> _loadTheme() async {
+  Future<void> _load() async {
+    final saved = (await SharedPreferences.getInstance()).getString(_themeKey);
+    _themeMode = switch (saved) {
+      'light' => ThemeMode.light,
+      'dark' => ThemeMode.dark,
+      _ => ThemeMode.system,
+    };
+    notifyListeners();
+  }
+
+  Future<void> setMode(ThemeMode mode) async {
+    _themeMode = mode;
+    notifyListeners();
     final prefs = await SharedPreferences.getInstance();
-    final savedTheme = prefs.getString(_themeKey);
-    if (savedTheme == 'light') {
-      _themeMode = ThemeMode.light;
-    } else if (savedTheme == 'dark') {
-      _themeMode = ThemeMode.dark;
+    if (mode == ThemeMode.system) {
+      await prefs.remove(_themeKey);
     } else {
-      _themeMode = ThemeMode.system;
+      await prefs.setString(_themeKey, mode.name);
     }
-    notifyListeners();
-  }
-
-  Future<void> toggleTheme(bool isDark) async {
-    _themeMode = isDark ? ThemeMode.dark : ThemeMode.light;
-    notifyListeners();
-
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_themeKey, isDark ? 'dark' : 'light');
-  }
-
-  Future<void> setSystemTheme() async {
-    _themeMode = ThemeMode.system;
-    notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_themeKey);
   }
 }

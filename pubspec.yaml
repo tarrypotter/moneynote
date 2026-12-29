@@ -1,7 +1,7 @@
 name: pockee
 description: "MoneyNote - 스마트 가계부 앱"
 publish_to: 'none'
-version: 2.1.0+2
+version: 3.0.0+3
 
 environment:
   sdk: ^3.11.1
@@ -39,3 +39,17 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/fonts/Pretendard-LICENSE.txt
+  fonts:
+    # 글꼴을 앱에 담아 처음 열 때 글자가 깨져 보이지 않고 오프라인에서도 같다
+    - family: Pretendard
+      fonts:
+        - asset: assets/fonts/Pretendard-Regular.woff2
+          weight: 400
+        - asset: assets/fonts/Pretendard-SemiBold.woff2
+          weight: 600
+        - asset: assets/fonts/Pretendard-Bold.woff2
+          weight: 700
+        - asset: assets/fonts/Pretendard-ExtraBold.woff2
+          weight: 800
