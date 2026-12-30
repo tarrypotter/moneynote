@@ -1,7 +1,7 @@
 name: pockee
 description: "MoneyNote - 스마트 가계부 앱"
 publish_to: 'none'
-version: 3.1.0+4
+version: 3.1.1+5
 
 environment:
   sdk: ^3.11.1

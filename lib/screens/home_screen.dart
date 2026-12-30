@@ -28,6 +28,17 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   final listKey = GlobalKey<ExpenseListScreenState>();
   final _shrink = TabBarShrink();
 
+  // 탭을 바꿀 때마다 화면을 새로 만들지 않게 한 번만 만들어 둔다.
+  late final _pages = [
+    for (final page in [
+      const Dashboard(),
+      ExpenseListScreen(key: listKey),
+      const StatsScreen(),
+      const NoteListScreen(),
+    ])
+      RepaintBoundary(child: page),
+  ];
+
   static const _tabs = [
     (Icons.home_outlined, Icons.home_rounded, '홈'),
     (Icons.receipt_long_outlined, Icons.receipt_long_rounded, '내역'),
@@ -114,14 +125,8 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final size = MediaQuery.sizeOf(context);
     final wide = size.width >= kWideWidth && size.height >= 480;
     final s = Theme.of(context).colorScheme;
-    final pages = IndexedStack(
-      index: _index,
-      children: [
-        const Dashboard(),
-        ExpenseListScreen(key: listKey),
-        const StatsScreen(),
-        const NoteListScreen(),
-      ],
+    final pages = RepaintBoundary(
+      child: IndexedStack(index: _index, children: _pages),
     );
     final add = _index == 3 ? '새 노트' : '적기';
     // 다른 탭에서 뒤로 가면 앱이 꺼지지 않고 홈으로 온다.
