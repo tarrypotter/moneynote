@@ -174,7 +174,7 @@ class ExpenseListScreenState extends State<ExpenseListScreen> {
             }
             if (rows.isEmpty) {
               return ListView(
-                padding: EdgeInsets.fromLTRB(side, 0, side, 100),
+                padding: EdgeInsets.fromLTRB(side, 0, side, endSpace(context)),
                 children: [
                   ...head,
                   const SizedBox(height: 24),
@@ -238,7 +238,12 @@ class ExpenseListScreenState extends State<ExpenseListScreen> {
                   ),
                 ),
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(side, 0, side, 100),
+                  padding: EdgeInsets.fromLTRB(
+                    side,
+                    0,
+                    side,
+                    endSpace(context),
+                  ),
                   sliver: SliverList.separated(
                     itemCount: days.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
@@ -428,7 +433,7 @@ class ExpenseListScreenState extends State<ExpenseListScreen> {
           )
         : _dayPanel(list);
     return ListView(
-      padding: EdgeInsets.fromLTRB(side, 0, side, 100),
+      padding: EdgeInsets.fromLTRB(side, 0, side, endSpace(context)),
       children: [
         ...head,
         const SizedBox(height: 8),

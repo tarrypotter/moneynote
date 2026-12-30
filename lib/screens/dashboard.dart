@@ -92,7 +92,7 @@ class Dashboard extends StatelessWidget {
                 sideSpace(box.maxWidth) + 16,
                 0,
                 sideSpace(box.maxWidth) + 16,
-                100,
+                endSpace(context),
               ),
               children: [
                 Transform.translate(

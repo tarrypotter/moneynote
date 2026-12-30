@@ -102,30 +102,6 @@ ThemeData buildTheme(Brightness b) {
         side: BorderSide(color: s.outlineVariant),
       ),
     ),
-    navigationBarTheme: NavigationBarThemeData(
-      height: 66,
-      elevation: 0,
-      backgroundColor: s.surfaceContainerLowest,
-      indicatorColor: s.primaryContainer,
-      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-      labelTextStyle: WidgetStateProperty.resolveWith(
-        (st) => TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: st.contains(WidgetState.selected)
-              ? s.primary
-              : s.onSurfaceVariant,
-        ),
-      ),
-      iconTheme: WidgetStateProperty.resolveWith(
-        (st) => IconThemeData(
-          size: 23,
-          color: st.contains(WidgetState.selected)
-              ? s.primary
-              : s.onSurfaceVariant,
-        ),
-      ),
-    ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: dark ? const Color(0xFF6E5BB8) : const Color(0xFF57449B),
       foregroundColor: Colors.white,

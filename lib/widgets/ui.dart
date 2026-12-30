@@ -26,6 +26,9 @@ EdgeInsets sideGap(double width, {double max = 1040}) =>
 double sideSpace(double width, {double max = 1040}) =>
     width > max ? (width - max) / 2 : 0;
 
+/// 목록 맨 아래 여백. 떠 있는 메뉴와 '적기' 단추에 마지막 줄이 가리지 않게 한다.
+double endSpace(BuildContext c) => 100 + MediaQuery.paddingOf(c).bottom;
+
 /// 넓은 화면에서 가운데로 모은다. 좁은 화면에서는 그대로다.
 class CenterBox extends StatelessWidget {
   final Widget child;

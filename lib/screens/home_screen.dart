@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/book_provider.dart';
 import '../services/backup_file.dart';
+import '../widgets/floating_tab_bar.dart';
 import '../widgets/ui.dart';
 import 'add_expense_screen.dart';
 import 'dashboard.dart';
@@ -25,6 +26,7 @@ class HomeScreen extends StatefulWidget {
 class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _index = 0;
   final listKey = GlobalKey<ExpenseListScreenState>();
+  final _shrink = TabBarShrink();
 
   static const _tabs = [
     (Icons.home_outlined, Icons.home_rounded, '홈'),
@@ -58,6 +60,7 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _shrink.dispose();
     super.dispose();
   }
 
@@ -83,6 +86,7 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void goTab(int i) {
     if (_index == 1 && i != 1) listKey.currentState?.closeSearch();
+    _shrink.open();
     setState(() => _index = i);
   }
 
@@ -198,26 +202,19 @@ class HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ],
                 ),
               )
-            : pages,
+            : NotificationListener<ScrollNotification>(
+                onNotification: _shrink.onScroll,
+                child: pages,
+              ),
+        // 떠 있는 메뉴 뒤로 내용이 비쳐 보인다
+        extendBody: !rail,
         bottomNavigationBar: rail
             ? null
-            : DecoratedBox(
-                position: DecorationPosition.foreground,
-                decoration: BoxDecoration(
-                  border: Border(top: BorderSide(color: s.outlineVariant)),
-                ),
-                child: NavigationBar(
-                  selectedIndex: _index,
-                  onDestinationSelected: goTab,
-                  destinations: [
-                    for (final (icon, on, label) in _tabs)
-                      NavigationDestination(
-                        icon: Icon(icon),
-                        selectedIcon: Icon(on),
-                        label: label,
-                      ),
-                  ],
-                ),
+            : FloatingTabBar(
+                tabs: _tabs,
+                index: _index,
+                onChanged: goTab,
+                shrink: _shrink,
               ),
         floatingActionButton: rail
             ? null

@@ -13,7 +13,7 @@ import '../widgets/ui.dart';
 import 'budget_screen.dart';
 import 'recurring_screen.dart';
 
-const kAppVersion = '3.0.0';
+const kAppVersion = '3.1.0';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});

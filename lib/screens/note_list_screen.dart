@@ -89,7 +89,7 @@ class _NoteListScreenState extends State<NoteListScreen> {
                     20;
           }
           return ListView(
-            padding: EdgeInsets.fromLTRB(side, 4, side, 100),
+            padding: EdgeInsets.fromLTRB(side, 4, side, endSpace(context)),
             children: [
               if (p.notes.length > 5)
                 Padding(

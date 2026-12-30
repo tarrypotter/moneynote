@@ -78,7 +78,7 @@ class _StatsScreenState extends State<StatsScreen> {
                 sideSpace(box.maxWidth) + 16,
                 4,
                 sideSpace(box.maxWidth) + 16,
-                100,
+                endSpace(context),
               ),
               children: [
                 Transform.translate(
